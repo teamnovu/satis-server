@@ -1,6 +1,6 @@
-ARG WEBHOOK_VERSION
-FROM alpine:3.17 as ts
-ENV TS_VERSION 1.0
+ARG WEBHOOK_VERSION=2.8.3
+FROM alpine:3.25 AS ts
+ENV TS_VERSION=1.0
 
 WORKDIR /tmp
 RUN apk add -U wget make gcc linux-headers g++ && \
@@ -15,7 +15,7 @@ FROM almir/webhook:${WEBHOOK_VERSION} AS webhook
 FROM composer/satis AS satis
 
 ARG SATIS_SERVER_VERSION
-ENV SATIS_SERVER_VERSION ${SATIS_SERVER_VERSION:-dev-main}
+ENV SATIS_SERVER_VERSION=${SATIS_SERVER_VERSION:-dev-main}
 
 LABEL maintainer="Łukasz Lach <llach@llach.pl>" \
     org.label-schema.name="satis-server" \
@@ -28,32 +28,32 @@ LABEL maintainer="Łukasz Lach <llach@llach.pl>" \
 WORKDIR /satis-server
 
 RUN apk update && \
-    apk -U add jq nginx tini php82 php82-fpm php82-curl supervisor && \
+    apk -U add jq nginx tini php85 php85-fpm php85-curl supervisor && \
     rm -rf /var/cache/apk/* /etc/nginx/conf.d/* && \
     echo "StrictHostKeyChecking no" >> /etc/ssh/ssh_config && \
     mkdir -p /root/.ssh/satis-server /etc/webhook && \
     # use socket for php-fpm
-    sed -i 's/listen = 127.0.0.1:9000/listen = \/var\/run\/php-fpm\/php-fpm.sock/g' /etc/php82/php-fpm.d/www.conf && \
+    sed -i 's/listen = 127.0.0.1:9000/listen = \/var\/run\/php-fpm\/php-fpm.sock/g' /etc/php85/php-fpm.d/www.conf && \
     mkdir -p /var/run/php-fpm && \
     # Change user and group for PHP-FPM
-    sed -i 's/;listen.owner = nobody/listen.owner = nginx/g' /etc/php82/php-fpm.d/www.conf && \
-    sed -i 's/;listen.group = nobody/listen.group = nginx/g' /etc/php82/php-fpm.d/www.conf && \
-    sed -i 's/;listen.mode = 0660/listen.mode = 0660/g' /etc/php82/php-fpm.d/www.conf && \
+    sed -i 's/;listen.owner = nobody/listen.owner = nginx/g' /etc/php85/php-fpm.d/www.conf && \
+    sed -i 's/;listen.group = nobody/listen.group = nginx/g' /etc/php85/php-fpm.d/www.conf && \
+    sed -i 's/;listen.mode = 0660/listen.mode = 0660/g' /etc/php85/php-fpm.d/www.conf && \
     chown -R nginx:nginx /var/run/php-fpm && chmod 755 /var/run/php-fpm && \
-    sed -i 's/user = nobody/user = nginx/g' /etc/php82/php-fpm.d/www.conf && \
-    sed -i 's/group = nobody/group = nginx/g' /etc/php82/php-fpm.d/www.conf && \
+    sed -i 's/user = nobody/user = nginx/g' /etc/php85/php-fpm.d/www.conf && \
+    sed -i 's/group = nobody/group = nginx/g' /etc/php85/php-fpm.d/www.conf && \
     # Fix error logging
-    sed -i 's/;error_log = syslog/error_log = \/dev\/stderr/g' /etc/php82/php.ini && \
-    echo "catch_workers_output = yes" >> /etc/php82/php-fpm.d/www.conf && \
-    echo "decorate_workers_output = no" >> /etc/php82/php-fpm.d/www.conf && \
+    sed -i 's/;error_log = syslog/error_log = \/dev\/stderr/g' /etc/php85/php.ini && \
+    echo "catch_workers_output = yes" >> /etc/php85/php-fpm.d/www.conf && \
+    echo "decorate_workers_output = no" >> /etc/php85/php-fpm.d/www.conf && \
     # do not clear env variables
-    echo "clear_env = no" >> /etc/php82/php-fpm.d/www.conf  && \
+    echo "clear_env = no" >> /etc/php85/php-fpm.d/www.conf  && \
     # Dont expose PHP version
-    echo "expose_php=off" >> /etc/php82/conf.d/99-overrides.ini && \
+    echo "expose_php=off" >> /etc/php85/conf.d/99-overrides.ini && \
     # Check syntax for nginx
     nginx -t
 
-RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer \
+RUN curl -sS https://getcomposer.org/installer | php -- --install-dir=/usr/local/bin --filename=composer && \
     chmod +x /usr/local/bin/composer
 
 ADD . .
